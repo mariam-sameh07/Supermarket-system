@@ -1,0 +1,6 @@
+1|Sara Hassan|Online|Served|39.46|1:Caesar Salad:8.99,5:Chicken Alfredo:15.99,9:Tiramisu:8.99,13:Fresh Orange Juice:5.49
+2|Ahmed Ali|Online|Served|18.98|1:Caesar Salad:8.99,8:Chocolate Lava Cake:9.99
+3|Guest-1000|Dine-in|Served|21.48|2:Bruschetta:7.49,6:Beef Burger:13.99
+4|Guest-1000|Dine-in|Pending|24.99|15:Chef Special Steak:24.99
+5|Guest-1000|Dine-in|Pending|35.97|13:Fresh Orange Juice:5.49,13:Fresh Orange Juice:5.49,15:Chef Special Steak:24.99
+6|Guest-1000|Dine-in|Pending|28.48|14:Iced Tea:3.49,15:Chef Special Steak:24.99

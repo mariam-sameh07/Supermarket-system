@@ -1,0 +1,18 @@
+1|Caesar Salad|Appetizer|Fresh romaine lettuce with caesar dressing and croutons|8.99|1
+2|Bruschetta|Appetizer|Toasted bread with tomato, basil, and garlic|7.49|1
+3|Spring Rolls|Appetizer|Crispy vegetable spring rolls with dipping sauce|6.99|1
+4|Grilled Salmon|Main Course|Atlantic salmon with lemon butter sauce and vegetables|18.99|1
+5|Chicken Alfredo|Main Course|Creamy fettuccine pasta with grilled chicken|15.99|1
+6|Beef Burger|Main Course|Angus beef patty with cheese, lettuce, and tomato|13.99|1
+7|Margherita Pizza|Main Course|Classic pizza with fresh mozzarella and basil|12.99|1
+8|Chocolate Lava Cake|Dessert|Warm chocolate cake with molten center|9.99|1
+9|Tiramisu|Dessert|Classic Italian coffee-flavored dessert|8.99|1
+10|Cheesecake|Dessert|New York style cheesecake with berry compote|9.49|1
+11|Espresso|Beverage|Double shot espresso|3.99|1
+12|Cappuccino|Beverage|Espresso with steamed milk and foam|4.99|1
+13|Fresh Orange Juice|Beverage|Freshly squeezed orange juice|5.49|1
+14|Iced Tea|Beverage|House-brewed iced tea with lemon|3.49|1
+15|Chef Special Steak|Special|Prime ribeye with truffle mashed potatoes|24.99|1
+16|Seafood Platter|Special|Assorted grilled seafood with garlic butter|22.99|1
+17|kofta|Main Course|asdfghtrgef|50|1
+18| spanish late |Beverage|jjj|23|1

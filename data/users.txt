@@ -1,0 +1,5 @@
+admin|1|Mohamed|admin123|0|none|0|
+staff|2|rab3awy|staff123|0|none|0|
+customer|1|Ibrahim Abdelshafy|Hima__2007|01154321105|ibrahim.abdelshafy07@email.com|100000|1,2
+customer|2|Mariam Sameh|123456|01557111157|25-104500@students.eui.edu.eg|130|1
+customer|3|Abdullah Ahmed Mohamed|654321|01004728853|abdullah.wehadyy@gmail.com|999999|

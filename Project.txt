@@ -1,0 +1,980 @@
+================================================================
+     AI CAFE ORDERING SYSTEM - COMPLETE CODE EXPLANATION
+================================================================
+     For Team Study & Code Understanding
+     Each member should know their part inside-out
+================================================================
+
+
+TABLE OF CONTENTS
+─────────────────
+  1. Project Overview & Structure
+  2. OOP Concepts Used (What You MUST Know)
+  3. Class #1: User (Base Class)
+  4. Class #2: MenuItem
+  5. Class #3: Menu
+  6. Class #4: Order
+  7. Class #5: RegisteredCustomer (Inherits User)
+  8. Class #6: Admin (Inherits User)
+  9. Class #7: Staff (Inherits User)
+  10. Class #8: Guest
+  11. Class #9: Rating (Bonus)
+  12. Class #10: CafeSystem (Controller)
+  13. main.cpp (Entry Point)
+  14. Data Files Format
+  15. Suggested Team Split (5 Members)
+
+
+================================================================
+1. PROJECT OVERVIEW & STRUCTURE
+================================================================
+
+The project is a console-based C++ application that simulates
+a cafe/restaurant ordering system. It has 4 user views:
+  - Admin: manages menu and customers
+  - Staff: manages orders and payments
+  - Registered Customer: places orders, earns loyalty points
+  - Guest: walk-in customer, no account needed
+
+All source files are in the SRC/ folder.
+All data files are in the data/ folder.
+
+Files in SRC/:
+  User.h, User.cpp                 - Base class for all users
+  MenuItem.h, MenuItem.cpp         - One menu item
+  Menu.h, Menu.cpp                 - Collection of menu items
+  Order.h, Order.cpp               - One customer order
+  RegisteredCustomer.h, .cpp       - Customer with account
+  Admin.h, Admin.cpp               - Admin user
+  Staff.h, Staff.cpp               - Staff user
+  Guest.h, Guest.cpp               - Walk-in user
+  Rating.h, Rating.cpp             - Customer feedback
+  CafeSystem.h, CafeSystem.cpp     - Main controller
+  main.cpp                         - Entry point
+
+
+================================================================
+2. OOP CONCEPTS USED (What You MUST Know for Evaluation)
+================================================================
+
+A) ENCAPSULATION
+   - All class data members are PRIVATE
+   - Access is through PUBLIC getter/setter functions
+   - Example: In User, "username" is private. To read it,
+     you call getUsername(). To change it, setUsername().
+   - WHY: Protects data from being changed incorrectly.
+
+B) INHERITANCE
+   - Admin, Staff, and RegisteredCustomer all INHERIT from User
+   - They get userID, username, password for free
+   - syntax: "class Admin : public User { ... }"
+   - The child class calls the parent constructor using
+     an initializer list:
+       Admin::Admin(int id, ...) : User(id, uname, pass) { ... }
+   - WHY: Avoids repeating code. All users share login logic.
+
+C) POLYMORPHISM
+   - User has VIRTUAL functions: getDetails() and getRole()
+   - Each child class OVERRIDES them with their own version
+   - Example:
+       User::getRole() returns "User"
+       Admin::getRole() returns "Admin"
+       Staff::getRole() returns "Staff"
+       RegisteredCustomer::getRole() returns "Customer"
+   - The "virtual" keyword in the base class enables this.
+   - The "override" keyword in child classes confirms override.
+   - WHY: You can treat Admin/Staff/Customer as a User,
+     but calling getRole() gives the correct specific role.
+
+D) ABSTRACTION
+   - CafeSystem::run() hides ALL the complex logic inside
+   - main.cpp just calls system.run() — clean and simple
+   - Each class hides its internal logic behind simple methods
+   - WHY: Users of the class don't need to know HOW it works,
+     just WHAT it does.
+
+E) COMPOSITION
+   - Menu CONTAINS a vector<MenuItem> — it "has" menu items
+   - Order CONTAINS a vector<MenuItem> — it "has" ordered items
+   - CafeSystem CONTAINS Menu, vectors of orders, users, etc.
+   - WHY: Complex objects are built from simpler objects.
+
+F) EXCEPTION HANDLING
+   - try/catch blocks in main.cpp, order operations, file I/O
+   - throw runtime_error("message") when something goes wrong
+   - Example: adding an unavailable item to an order throws
+   - WHY: Prevents crashes, gives user-friendly error messages.
+
+
+================================================================
+3. CLASS #1: User (Base Class)
+================================================================
+Files: User.h, User.cpp
+
+PURPOSE:
+  Base class for Admin, Staff, and RegisteredCustomer.
+  Holds common data (ID, username, password) and login logic.
+
+PRIVATE DATA MEMBERS:
+  int userID          - Unique ID number for the user
+  string username     - Login username
+  string password     - Login password
+
+CONSTRUCTORS:
+  User()
+    - Default constructor
+    - Sets userID=0, username="", password=""
+
+  User(int id, string uname, string pass)
+    - Parameterized constructor
+    - Sets all three values from parameters
+
+DESTRUCTOR:
+  virtual ~User()
+    - Virtual destructor (IMPORTANT for inheritance!)
+    - When you delete a User pointer that actually points
+      to an Admin, the Admin destructor runs first, then User's.
+    - If not virtual, only User's destructor runs = memory leak.
+
+GETTER FUNCTIONS (all are "const" = they don't change data):
+  int getUserID() const        - Returns the user ID
+  string getUsername() const   - Returns the username
+  string getPassword() const  - Returns the password
+
+SETTER FUNCTIONS:
+  void setUserID(int id)              - Changes the user ID
+  void setUsername(string uname)      - Changes the username
+  void setPassword(string pass)       - Changes the password
+
+VIRTUAL FUNCTIONS (overridden by child classes):
+  virtual void getDetails() const
+    - Prints userID and username to screen
+    - Child classes override this to print more info
+
+  virtual string getRole() const
+    - Returns the string "User"
+    - Child classes override: "Admin", "Staff", "Customer"
+
+OTHER FUNCTIONS:
+  bool login(string username, string pass) const
+    - Compares given username/password with stored values
+    - Returns TRUE if both match, FALSE otherwise
+    - Used by CafeSystem to verify login attempts
+
+
+================================================================
+4. CLASS #2: MenuItem
+================================================================
+Files: MenuItem.h, MenuItem.cpp
+
+PURPOSE:
+  Represents one item on the cafe menu (like "Caesar Salad").
+
+PRIVATE DATA MEMBERS:
+  int itemID              - Unique ID (1, 2, 3, ...)
+  string name             - Item name ("Caesar Salad")
+  string category         - One of: "Appetizer", "Main Course",
+                            "Dessert", "Beverage", "Special"
+  string description      - Text describing the item
+  double price            - Price in dollars (e.g., 8.99)
+  bool availability       - true = available, false = sold out
+
+CONSTRUCTORS:
+  MenuItem()
+    - Default: sets everything to empty/zero/true
+
+  MenuItem(int id, string n, string cat, string desc,
+           double p, bool avail = true)
+    - Sets all values. avail defaults to true if not given.
+    - Uses INITIALIZER LIST (the : syntax after the parameter list)
+
+DESTRUCTOR:
+  ~MenuItem()  - Empty, nothing special to clean up
+
+REQUIRED FUNCTIONS (from project requirements):
+
+  void getDetails() const
+    - Prints full item info in a readable format
+    - Shows: ID, name, category, description, price, availability
+    - Uses <iomanip> for formatting (setprecision, setw)
+
+  void updateDetails(string n, string cat, string desc, double p)
+    - Changes name, category, description, and price all at once
+    - Does NOT change availability (separate function for that)
+
+  void setAvailability(bool avail)
+    - Sets availability to true or false
+    - Admin uses this to mark items as sold out
+
+  void displayItem() const
+    - Prints a SHORT one-line summary (for menu tables)
+    - Uses setw() to align columns nicely
+    - Format: ID  Name  Category  $Price  [Available/Sold Out]
+
+GETTERS:
+  int getItemID() const
+  string getName() const
+  string getCategory() const
+  string getDescription() const
+  double getPrice() const
+  bool isAvailable() const    ← Note: "is" not "get" for booleans
+
+SETTERS:
+  void setItemID(int id)
+  void setName(string n)
+  void setCategory(string cat)
+  void setDescription(string desc)
+  void setPrice(double p)
+
+
+================================================================
+5. CLASS #3: Menu
+================================================================
+Files: Menu.h, Menu.cpp
+
+PURPOSE:
+  Manages the COLLECTION of all MenuItems.
+  Handles adding/removing items and saving/loading from file.
+  Demonstrates COMPOSITION (Menu "has" MenuItems).
+
+PRIVATE DATA MEMBERS:
+  vector<MenuItem> items   - The list of all menu items
+  int nextItemID           - Auto-incrementing ID for new items
+
+CONSTRUCTOR:
+  Menu()  - Sets nextItemID = 1, empty items list
+
+DESTRUCTOR:
+  ~Menu()  - Empty
+
+FUNCTIONS:
+
+  void addItem(const MenuItem& item)
+    - Pushes the item onto the items vector
+    - Updates nextItemID if this item's ID is >= nextItemID
+
+  void removeItem(int itemID)
+    - Searches for item with matching ID using find_if + lambda
+    - Lambda: [itemID](const MenuItem& m) { return m.getItemID() == itemID; }
+    - If not found: throws runtime_error
+    - If found: erases it from the vector
+
+  void displayMenu() const
+    - Prints the FULL menu organized by category
+    - Loops through 5 category names in order
+    - For each category, prints a header then all items in it
+    - Uses each MenuItem's displayItem() function
+
+  void displayByCategory(string category) const
+    - Prints only items in the given category
+
+  MenuItem* findItem(int itemID)
+    - Loops through items, returns POINTER to matching item
+    - Returns nullptr if not found
+    - Non-const version: caller can modify the item
+
+  const MenuItem* findItem(int itemID) const
+    - Same but const version: caller cannot modify
+    - Needed when CafeSystem has a const Menu reference
+
+  void loadFromFile(string filename)
+    - Opens the file, reads line by line
+    - Each line format: id|name|category|description|price|availability
+    - Uses stringstream and getline with '|' delimiter to parse
+    - Converts strings to int/double using stoi()/stod()
+    - Wraps parsing in try/catch to skip bad lines
+    - Clears existing items before loading
+
+  void saveToFile(string filename) const
+    - Opens file for writing (overwrites existing)
+    - Writes each item in the same pipe-delimited format
+    - Availability stored as "1" or "0"
+
+  const vector<MenuItem>& getItems() const
+    - Returns reference to the items vector
+
+  int getNextItemID()
+    - Returns current nextItemID AND increments it (post-increment)
+    - Used when admin adds a new item
+
+  int getItemCount() const
+    - Returns size of items vector
+
+
+================================================================
+6. CLASS #4: Order
+================================================================
+Files: Order.h, Order.cpp
+
+PURPOSE:
+  Represents one customer order containing multiple items.
+  Tracks status through lifecycle: Pending -> In Preparation -> Ready -> Served
+
+PRIVATE DATA MEMBERS:
+  int orderID              - Unique order number
+  string customerName      - Who placed the order
+  vector<MenuItem> items   - The items in this order (COMPOSITION)
+  string status            - "Pending", "In Preparation", "Ready", "Served"
+  double totalPrice        - Sum of all item prices
+  string orderType         - "Dine-in" or "Online"
+  string timestamp         - When the order was created ("2026-04-24 15:30")
+
+CONSTRUCTORS:
+  Order()
+    - Default: orderID=0, status="Pending", totalPrice=0, type="Dine-in"
+
+  Order(int id, string custName, string type)
+    - Sets ID, customer name, order type
+    - Status starts as "Pending"
+    - Automatically sets timestamp using getCurrentTimestamp()
+
+REQUIRED FUNCTIONS:
+
+  void addItem(const MenuItem& item)
+    - First checks if item is available — if NOT, throws runtime_error
+    - Pushes item to the items vector
+    - Calls calculateTotal() to update the total price
+
+  void removeItem(int itemID)
+    - Searches for item by ID in the order's items
+    - If found: removes it and recalculates total
+    - If not found: throws runtime_error
+
+  double calculateTotal()
+    - Resets totalPrice to 0
+    - Loops through items, adds each price
+    - Returns the total
+
+  void displayOrder() const
+    - Prints a formatted box with order details
+    - Shows: order ID, customer, type, status, timestamp
+    - Lists all items with prices
+    - Shows total at the bottom
+    - Uses setw(), setfill(), left/right alignment
+
+  void updateStatus(string newStatus)
+    - Validates that newStatus is one of the 4 valid values
+    - If invalid: throws invalid_argument
+    - If valid: updates the status
+
+STATIC FUNCTION:
+  static string getCurrentTimestamp()
+    - Uses C time functions: time(), localtime_s() (Windows)
+    - Formats as "YYYY-MM-DD HH:MM" using strftime
+    - Static means you call it as Order::getCurrentTimestamp()
+      without needing an Order object
+
+GETTERS: getOrderID(), getCustomerName(), getStatus(),
+  getTotalPrice(), getOrderType(), getTimestamp(),
+  getItems() (returns const ref to vector), getItemCount()
+
+SETTERS: setOrderID(), setCustomerName(), setTimestamp(),
+  setTotalPrice(), setStatus(), setOrderType()
+  - Used by CafeSystem when loading orders from file
+
+
+================================================================
+7. CLASS #5: RegisteredCustomer (Inherits User)
+================================================================
+Files: RegisteredCustomer.h, RegisteredCustomer.cpp
+
+PURPOSE:
+  A customer with an account who can log in, place orders,
+  and earn loyalty points. INHERITS from User.
+
+INHERITANCE:
+  class RegisteredCustomer : public User
+  - Gets userID, username, password from User
+  - Gets login() function from User
+  - Overrides getDetails() and getRole()
+
+PRIVATE DATA MEMBERS (in addition to User's):
+  string name              - Full name ("Ahmed Ali")
+  string contactNumber     - Phone number
+  string email             - Email address
+  int loyaltyPoints        - Points earned (10 per order)
+  vector<int> orderHistory - List of order IDs placed
+
+CONSTRUCTORS:
+  RegisteredCustomer()
+    - Calls User() default constructor
+    - Sets own members to empty/zero
+
+  RegisteredCustomer(int id, string uname, string pass,
+                     string fullName, string contact,
+                     string mail, int points = 0)
+    - Calls User(id, uname, pass) in initializer list
+    - Sets own members from parameters
+
+DESTRUCTOR:
+  ~RegisteredCustomer() override
+    - "override" keyword confirms it overrides User's virtual destructor
+
+REQUIRED FUNCTIONS:
+
+  void placeOrder(int orderID)
+    - Adds the order ID to orderHistory vector
+    - Calls updateLoyaltyPoints(10) — earns 10 points
+    - Prints confirmation message with new points total
+
+  void viewOrderHistory() const
+    - Prints all order IDs the customer has placed
+    - Shows total number of orders
+
+  void getDetails() const override  ← POLYMORPHISM
+    - Overrides User::getDetails()
+    - Prints: userID, username, name, contact, email,
+      loyalty points, total orders
+    - Shows MORE info than the base User version
+
+  void updateDetails(string newName, string newContact, string newEmail)
+    - Updates name/contact/email if the new values are not empty
+    - Empty strings = keep current value (skip)
+
+  string getRole() const override  ← POLYMORPHISM
+    - Returns "Customer" instead of User's "User"
+
+  void updateLoyaltyPoints(int points)
+    - ADDS the given points to loyaltyPoints
+    - If result would be negative, sets to 0 (no negative points)
+
+  int getLoyaltyPoints() const
+    - Returns current loyalty points
+
+GETTERS: getName(), getContactNumber(), getEmail(), getOrderHistory()
+SETTERS: setName(), setContactNumber(), setEmail(), setOrderHistory()
+
+
+================================================================
+8. CLASS #6: Admin (Inherits User)
+================================================================
+Files: Admin.h, Admin.cpp
+
+PURPOSE:
+  Admin user who manages the menu and customers.
+  INHERITS from User.
+
+INHERITANCE:
+  class Admin : public User
+
+PRIVATE DATA MEMBERS:
+  string name   - Full name of the admin
+
+CONSTRUCTORS:
+  Admin()
+    - Default, calls User()
+
+  Admin(int id, string uname, string pass, string fullName)
+    - Calls User(id, uname, pass) in initializer list
+    - Sets name
+
+DESTRUCTOR:
+  ~Admin() override
+
+FUNCTIONS:
+
+  void getDetails() const override  ← POLYMORPHISM
+    - Prints admin's ID, username, name, and "Administrator" role
+
+  string getRole() const override  ← POLYMORPHISM
+    - Returns "Admin"
+
+  string getName() const       - Returns name
+  void setName(string n)       - Sets name
+
+NOTE: The actual admin OPERATIONS (add menu item, remove customer,
+  view sales report, etc.) are implemented in CafeSystem, not here.
+  Admin is a DATA class; CafeSystem is the LOGIC class.
+
+
+================================================================
+9. CLASS #7: Staff (Inherits User)
+================================================================
+Files: Staff.h, Staff.cpp
+
+PURPOSE:
+  Staff member who manages orders and processes payments.
+  INHERITS from User. Nearly identical structure to Admin.
+
+INHERITANCE:
+  class Staff : public User
+
+PRIVATE DATA MEMBERS:
+  string name
+
+CONSTRUCTORS: Same pattern as Admin
+DESTRUCTOR: ~Staff() override
+
+FUNCTIONS:
+  void getDetails() const override → Prints staff details
+  string getRole() const override  → Returns "Staff"
+  string getName() const
+  void setName(string n)
+
+NOTE: Like Admin, the actual staff operations (update order status,
+  process payment) are in CafeSystem.
+
+
+================================================================
+10. CLASS #8: Guest
+================================================================
+Files: Guest.h, Guest.cpp
+
+PURPOSE:
+  Walk-in customer who orders without logging in.
+  Does NOT inherit from User (guests have no account).
+
+PRIVATE DATA MEMBERS:
+  int guestID             - Auto-generated unique ID (starts at 1000)
+  int tableNumber         - Which table they're sitting at
+  int currentOrderID      - ID of their active order (-1 = no order)
+  static int nextGuestID  - Class-level counter for auto-increment
+
+STATIC MEMBER:
+  static int nextGuestID = 1000
+  - "static" means ALL Guest objects share this ONE variable
+  - Each new Guest gets the current value, then it increments
+  - So guests get IDs: 1000, 1001, 1002, ...
+  - Initialized in Guest.cpp (NOT in the header)
+
+CONSTRUCTORS:
+  Guest()
+    - guestID = nextGuestID++ (auto-increment)
+    - tableNumber = 0
+    - currentOrderID = -1
+
+  Guest(int table)
+    - Same auto-increment ID
+    - Sets tableNumber from parameter
+
+DESTRUCTOR: ~Guest() - empty
+
+FUNCTIONS:
+  int getGuestID() const
+  int getTableNumber() const
+  int getCurrentOrderID() const
+  void setTableNumber(int table)
+  void setCurrentOrderID(int orderID)
+  void displayInfo() const  - Prints guest ID and table number
+
+
+================================================================
+11. CLASS #9: Rating (Bonus)
+================================================================
+Files: Rating.h, Rating.cpp
+
+PURPOSE:
+  Stores customer feedback for a completed order.
+  Bonus feature for extra marks.
+
+PRIVATE DATA MEMBERS:
+  int orderID          - Which order is being rated
+  string customerName  - Who gave the rating
+  int rating           - 1 to 5 stars
+  string feedback      - Written comment
+  string timestamp     - When the rating was given
+
+CONSTRUCTORS:
+  Rating()  - Default, everything empty/zero
+
+  Rating(int oID, string cName, int r, string fb, string ts = "")
+    - Validates that rating is 1-5, throws invalid_argument if not
+    - If timestamp not given, auto-generates using
+      Order::getCurrentTimestamp()
+
+FUNCTIONS:
+  void displayRating() const
+    - Prints: "Order #X | By: Name | ***.. (3/5)"
+    - Shows stars as * and empty spots as .
+    - Prints feedback text below if not empty
+
+  Getters: getOrderID(), getCustomerName(), getRating(),
+           getFeedback(), getTimestamp()
+
+  void setRating(int r)  - Validates 1-5, throws if invalid
+  void setFeedback(string fb)
+
+
+================================================================
+12. CLASS #10: CafeSystem (Controller)
+================================================================
+Files: CafeSystem.h, CafeSystem.cpp
+
+PURPOSE:
+  The MAIN CONTROLLER. Contains ALL the application logic.
+  Creates menus, handles login, runs panels, manages file I/O.
+  This is the biggest file (~600 lines).
+
+PRIVATE DATA MEMBERS:
+  Menu menu                              - The cafe's menu
+  vector<Order> orders                   - All orders ever placed
+  vector<Admin> admins                   - All admin accounts
+  vector<Staff> staffMembers             - All staff accounts
+  vector<RegisteredCustomer> customers   - All customer accounts
+  vector<Rating> ratings                 - All ratings given
+  int nextOrderID                        - Counter for new orders
+  int nextUserID                         - Counter for new users
+  string dataDir                         - Path to data folder ("data/")
+
+─────────────────────────────────
+INPUT VALIDATION HELPERS (private)
+─────────────────────────────────
+
+  void clearInput()
+    - Calls cin.clear() then cin.ignore(...)
+    - Clears error flags and flushes leftover characters
+    - Called after every cin >> to clean up the newline character
+
+  int getValidInt(string message)
+    - Prints the message, reads an int
+    - If user types letters: clears error, asks again
+    - Loops until valid integer is entered
+    - Returns the valid integer
+
+  string getValidString(string message)
+    - Prints the message, reads a full line with getline()
+    - If empty: asks again
+    - Returns non-empty string
+
+  double getValidDouble(string message)
+    - Same pattern as getValidInt but for doubles
+    - Also rejects negative numbers
+
+  void pauseScreen()
+    - Prints "Press Enter to continue..." and waits
+
+─────────────────────────────────
+UI COMPONENTS (private)
+─────────────────────────────────
+
+  void showBanner() const
+    - Prints the big "AI CAFE ORDERING SYSTEM" title box
+
+  void showMainMenu() const
+    - Prints the role selection menu (Admin/Staff/Customer/Guest/Exit)
+
+─────────────────────────────────
+MAIN RUN FUNCTION (public)
+─────────────────────────────────
+
+  void run()
+    - Called from main()
+    - First: calls loadAllData() to read files
+    - Shows the banner
+    - Enters a while(running) loop:
+      - Shows main menu
+      - Gets user choice (1-5)
+      - Switch on choice:
+        1: Ask username/password, loop through admins to find match,
+           if found call adminPanel()
+        2: Same for staff
+        3: Same for customers, also shows loyalty points on login
+        4: Call guestPanel() directly (no login)
+        5: saveAllData(), print goodbye, set running=false
+
+─────────────────────────────────
+ADMIN PANEL (private)
+─────────────────────────────────
+
+  void adminPanel(Admin& admin)
+    - While loop showing admin dashboard menu (options 1-10, 0 to logout)
+    - Option 1: menu.displayMenu()
+    - Option 2: adminAddMenuItem()
+    - Option 3: adminRemoveMenuItem()
+    - Option 4: adminToggleAvailability()
+    - Option 5: adminViewAllCustomers()
+    - Option 6: adminAddCustomer()
+    - Option 7: adminRemoveCustomer()
+    - Option 8: adminViewAllOrders()
+    - Option 9: adminViewSalesReport()
+    - Option 10: Show all ratings
+    - Option 0: saveAllData(), logout
+
+  void adminAddMenuItem()
+    - Asks for: name, category (1-5 choice), description, price
+    - Creates MenuItem with auto-incremented ID
+    - Adds to menu, saves to file
+
+  void adminRemoveMenuItem()
+    - Shows menu, asks for item ID
+    - Calls menu.removeItem() inside try/catch
+    - Saves to file
+
+  void adminToggleAvailability()
+    - Shows menu, asks for item ID
+    - Finds item, flips its availability (true<->false)
+    - Saves to file
+
+  void adminAddCustomer()
+    - Asks for: username, password, full name, contact, email
+    - Creates RegisteredCustomer with auto-incremented ID
+    - Adds to customers vector, saves to file
+
+  void adminRemoveCustomer()
+    - Shows all customers, asks for customer ID
+    - Uses find_if with lambda to locate, then erases
+    - Saves to file
+
+  void adminViewAllOrders() const
+    - Loops through orders vector, calls displayOrder() on each
+
+  void adminViewAllCustomers() const
+    - Prints a table with: ID, Username, Name, Contact, Email, Points
+
+  void adminViewSalesReport() const
+    - Calculates: total revenue, served/pending counts
+    - Uses map<string,int> to count how often each item was ordered
+    - Uses map<string,double> to track revenue per category
+    - Sorts items by frequency, shows top 5
+    - Shows average customer rating if any ratings exist
+
+─────────────────────────────────
+STAFF PANEL (private)
+─────────────────────────────────
+
+  void staffPanel(Staff& staff)
+    - While loop with options 1-5, 0 to logout
+    - 1: staffViewActiveOrders()
+    - 2: adminViewAllOrders() (reuses the same function)
+    - 3: staffUpdateOrderStatus()
+    - 4: staffProcessPayment()
+    - 5: menu.displayMenu()
+
+  void staffViewActiveOrders() const
+    - Shows only orders where status != "Served"
+
+  void staffUpdateOrderStatus()
+    - Shows active orders, asks for order ID
+    - Finds the order using findOrder()
+    - Shows current status, asks for new status (1-4 choice)
+    - Calls order->updateStatus() inside try/catch
+    - Saves to file
+
+  void staffProcessPayment()
+    - Asks for order ID, finds it
+    - Shows order details and total amount due
+    - Asks payment method: Cash or Card
+    - If cash: asks amount received, calculates change
+    - Marks order as "Served"
+    - Saves to file
+
+─────────────────────────────────
+CUSTOMER PANEL (private)
+─────────────────────────────────
+
+  void customerPanel(RegisteredCustomer& customer)
+    - While loop with options 1-7, 0 to logout
+    - 1: menu.displayMenu()
+    - 2: Creates order via createOrder(), if items added:
+         pushes to orders vector, calls customer.placeOrder()
+    - 3: Calls customer.viewOrderHistory(), then finds each
+         order by ID and displays full details
+    - 4: customer.getDetails()
+    - 5: Update details — uses getline() to allow empty input
+         (empty = keep current value)
+    - 6: submitRating()
+    - 7: Shows loyalty points, hint if >= 100
+
+─────────────────────────────────
+GUEST PANEL (private)
+─────────────────────────────────
+
+  void guestPanel()
+    - Asks for table number
+    - Creates a Guest object (auto-gets a guest ID)
+    - While loop with options 1-5, 0 to leave
+    - 1: Browse menu
+    - 2: Place order — creates order with name "Guest-<ID>",
+         type "Dine-in", saves guest's current order ID
+    - 3: View order — finds order by guest's currentOrderID
+    - 4: Request bill — shows order + 15% tax + total
+    - 5: Rate order
+
+─────────────────────────────────
+ORDER OPERATIONS (private)
+─────────────────────────────────
+
+  Order createOrder(string customerName, string type)
+    - Creates an Order object with the next order ID
+    - Displays the menu
+    - Calls addItemsToOrder()
+    - If items were added: displays the order, increments nextOrderID
+    - Returns the Order object
+
+  void addItemsToOrder(Order& order)
+    - While loop asking for item IDs
+    - Enter 0 to finish adding
+    - For each ID: finds the item in the menu
+    - Calls order.addItem() inside try/catch
+    - Shows running total after each item
+
+─────────────────────────────────
+RATING OPERATIONS (private)
+─────────────────────────────────
+
+  void submitRating(string customerName)
+    - Asks for order ID to rate
+    - Asks for rating (1-5), validates range
+    - Asks for written feedback
+    - Creates Rating object, adds to ratings vector
+    - Saves to file
+
+─────────────────────────────────
+FIND HELPER (private)
+─────────────────────────────────
+
+  Order* findOrder(int orderID)
+    - Loops through orders vector
+    - Returns POINTER to matching order
+    - Returns nullptr if not found
+
+─────────────────────────────────
+FILE I/O (private)
+─────────────────────────────────
+
+  void loadAllData()
+    - Calls: menu.loadFromFile(), loadUsers(), loadOrders(), loadRatings()
+
+  void saveAllData()
+    - Calls: menu.saveToFile(), saveUsers(), saveOrders(), saveRatings()
+    - Wrapped in try/catch
+
+  void loadUsers(string filename)
+    - Reads users.txt line by line
+    - Each line: role|id|username|password|name|contact|email|points|history
+    - Parses with stringstream + getline('|')
+    - Based on role string:
+      "admin"    → creates Admin, adds to admins vector
+      "staff"    → creates Staff, adds to staffMembers vector
+      "customer" → creates RegisteredCustomer, parses order history
+                   (comma-separated IDs), adds to customers vector
+    - Updates nextUserID to be max(existing IDs) + 1
+
+  void saveUsers(string filename) const
+    - Writes all admins, staff, customers back in same format
+    - Customer line includes order history as comma-separated IDs
+
+  void loadOrders(string filename)
+    - Reads orders.txt line by line
+    - Format: id|customer|type|status|total|timestamp|items
+    - Items format: itemID:name:price,itemID:name:price,...
+    - Creates Order, sets all fields, adds items
+    - Updates nextOrderID
+
+  void saveOrders(string filename) const
+    - Writes all orders in the same format
+
+  void loadRatings(string filename)
+    - Reads ratings.txt line by line
+    - Format: orderID|customerName|rating|feedback|timestamp
+    - Creates Rating objects, adds to ratings vector
+
+  void saveRatings(string filename) const
+    - Writes all ratings in the same format
+
+
+================================================================
+13. main.cpp (Entry Point)
+================================================================
+
+PURPOSE:
+  The starting point of the program. Very simple.
+
+CODE EXPLAINED:
+  int main() {
+      try {
+          CafeSystem system;    // Create the system object
+          system.run();         // Run the entire application
+      } catch (exception& e) {
+          // If ANY unhandled error occurs, print it
+          cerr << e.what();
+          return 1;             // Return error code
+      } catch (...) {
+          // Catch any non-standard exception
+          return 1;
+      }
+      return 0;                 // Return success
+  }
+
+WHY TRY/CATCH HERE:
+  This is the "safety net". If any exception is not caught inside
+  CafeSystem, it bubbles up here and gets printed instead of
+  crashing the program silently.
+
+
+================================================================
+14. DATA FILES FORMAT
+================================================================
+
+menu.txt:
+  id|name|category|description|price|availability
+  Example: 1|Caesar Salad|Appetizer|Fresh romaine lettuce...|8.99|1
+
+users.txt:
+  role|id|username|password|name|contact|email|points|orderHistory
+  Example: customer|3|ahmed|pass123|Ahmed Ali|501234567|ahmed@email.com|50|1,2,3
+
+orders.txt:
+  id|customer|type|status|total|timestamp|items
+  Items: itemID:name:price,itemID:name:price
+  Example: 1|Ahmed Ali|Online|Pending|24.98|2026-04-24 15:30|1:Caesar Salad:8.99,5:Chicken Alfredo:15.99
+
+ratings.txt:
+  orderID|customerName|rating|feedback|timestamp
+  Example: 1|Ahmed Ali|5|Great food and fast service|2026-04-24 16:00
+
+
+================================================================
+15. SUGGESTED TEAM SPLIT (5 Members)
+================================================================
+
+Ibrahim: User + Admin + Staff
+  Files: User.h, User.cpp, Admin.h, Admin.cpp, Staff.h, Staff.cpp
+  Topics to explain:
+    - Base class concept
+    - Inheritance syntax (: public User)
+    - Virtual functions and override
+    - Constructors calling parent constructor
+    - Virtual destructor and WHY it matters
+
+Pierre: Order + Rating
+  Files: Order.h, Order.cpp, Rating.h, Rating.cpp
+  Topics to explain:
+    - Composition (Order has vector of MenuItems)
+    - Exception handling (throw, try/catch, runtime_error)
+    - Static functions (getCurrentTimestamp)
+    - Input validation patterns
+    - Status lifecycle pattern
+
+Youssef: RegisteredCustomer + Guest
+  Files: RegisteredCustomer.h, RegisteredCustomer.cpp,
+         Guest.h, Guest.cpp
+  Topics to explain:
+    - Inheritance and polymorphism in RegisteredCustomer
+    - Overriding getDetails() and getRole()
+    - Loyalty points system
+    - Static member variables (Guest::nextGuestID)
+    - Difference between Guest (no inheritance) and
+      RegisteredCustomer (inherits User)
+
+Mariam: MenuItem + Menu
+  Files: MenuItem.h, MenuItem.cpp, Menu.h, Menu.cpp
+  Topics to explain:
+    - Encapsulation (private data, public getters/setters)
+    - Composition (Menu has vector of MenuItems)
+    - File I/O (ifstream, ofstream, stringstream, getline)
+    - Formatting output (setw, setfill, left/right, setprecision)
+    - find_if with lambda functions
+
+
+Abdullah: CafeSystem + main.cpp
+  Files: CafeSystem.h, CafeSystem.cpp, main.cpp
+  Topics to explain:
+    - How the controller ties everything together
+    - Composition (CafeSystem has Menu, vectors of users, etc.)
+    - Abstraction (run() hides all complexity)
+    - Input validation pattern (getValidInt/String/Double)
+    - Login flow and panel routing
+    - File I/O orchestration (loadAllData/saveAllData)
+    - Top-level exception handling in main()
+
