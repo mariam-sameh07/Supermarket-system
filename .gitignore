@@ -1,0 +1,17 @@
+# Compiled executables & build output
+*.exe
+*.o
+*.obj
+*.out
+build/
+bin/
+
+# Editor / IDE settings
+.vscode/
+.idea/
+*.swp
+
+# OS files
+Thumbs.db
+desktop.ini
+.DS_Store
